@@ -51,9 +51,10 @@ checks:
     alert: true
     vl-threshold: 3
     kick: false
-    # Trigger A - a streak of takes with impossibly short gaps between them.
-    # 50ms = one server tick; a human cannot sustain sub-tick clicking.
-    fast-interval-millis: 50
+    # Trigger A - a streak of takes with sub-tick gaps between them.
+    # A human's input is tick-locked (~50ms); only <25ms (several per tick)
+    # is impossible. Keep this below 50, or holding Q / fast clicking false-flags.
+    fast-interval-millis: 25
     max-fast-streak: 4
     # Trigger B - too many items pulled within a time window (items per window).
     window-millis: 1000
@@ -83,20 +84,23 @@ checks:
       - "kick %player% SoCS failed [%check%]"
 
     # A: every next item taken at the same speed (robotic rhythm, low jitter).
+    # max-mean-interval-millis gates it to sub-tick rhythms, so holding Q or fast
+    # clicking (tick-locked ~50ms metronome) is NOT treated as a macro.
     constant-interval:
       enabled: true
       min-takes: 6
       max-jitter-millis: 8
-    # B: items taken in exact slot order, each gap faster than a human can click.
+      max-mean-interval-millis: 25
+    # B: items taken in exact slot order, each gap sub-tick (<25ms = several/tick).
     sequential-slots:
       enabled: true
       min-run: 6
-      max-interval-millis: 60
-    # C: the same click action repeated rapidly (mass shift-transfer).
+      max-interval-millis: 25
+    # C: the same click action repeated sub-tick (mass shift-transfer / drop dump).
     uniform-action:
       enabled: true
       min-run: 8
-      max-interval-millis: 60
+      max-interval-millis: 25
     # D: too many takes resolved inside a single server tick.
     same-tick-burst:
       enabled: true
@@ -133,3 +137,27 @@ checks:
     kick: false
     punish-commands:
       - "kick %player% Cheatingё [%check%]"
+
+  # Heuristic pattern check using machine learning (nearest centroid classifier).
+  # Compares session features against recorded 'legit' and 'cheat' data.
+  #
+  # --- HOW TO TRAIN YOUR HEURISTIC (GUIDE) ---
+  # 1. Start recording legit gameplay: /socs record legit
+  # 2. Play normally and loot several chests (the more data, the better).
+  # 3. Stop recording: /socs record stop
+  # 4. Start recording cheat gameplay: /socs record cheat
+  # 5. Use your macro/auto-stealer and loot several chests.
+  # 6. Stop recording: /socs record stop
+  # 7. Reload the plugin (/socs reload) to compute the new 'brain'.
+  # -------------------------------------------
+  hr-pattern:
+    enabled: true
+    alert: true
+    vl-threshold: 2
+    kick: false
+    # Maximum Z-score normalized distance to the CHEAT centroid to flag.
+    # Lower value = stricter (catches less, but fewer false positives).
+    # You may need to tune this depending on your recorded data.
+    max-distance-to-cheat: 2.0
+    punish-commands:
+      - "kick %player% SoCS failed [%check%]"

@@ -13,6 +13,19 @@ public interface StealPattern {
 
     String detect(ContainerSession session, long nowMillis);
 
+    static double meanInterval(List<Take> history, int count) {
+        int intervals = count - 1;
+        if (intervals < 1 || history.size() < count) {
+            return Double.MAX_VALUE;
+        }
+        int start = history.size() - count;
+        long sum = 0;
+        for (int i = 0; i < intervals; i++) {
+            sum += history.get(start + i + 1).timeMillis() - history.get(start + i).timeMillis();
+        }
+        return (double) sum / intervals;
+    }
+
     static double intervalJitter(List<Take> history, int count) {
         int intervals = count - 1;
         if (intervals < 1 || history.size() < count) {

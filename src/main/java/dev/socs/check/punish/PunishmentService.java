@@ -32,7 +32,7 @@ public final class PunishmentService {
 
     private void notifyStaff(Player player, CheckType type, int violationLevel, String details, boolean configAlert) {
         String line = messages.alert(player.getName(), type.displayName(), violationLevel, details);
-        if (configAlert) {
+        if (configAlert || verbose.hasObservers()) {
             plugin.getLogger().warning(ChatColor.stripColor(line));
         }
         for (Player online : Bukkit.getOnlinePlayers()) {
@@ -47,6 +47,7 @@ public final class PunishmentService {
         if (!verbose.hasObservers()) {
             return;
         }
+        plugin.getLogger().info("[verbose] " + ChatColor.stripColor(message));
         String formatted = messages.debugPrefix() + message;
         for (Player online : Bukkit.getOnlinePlayers()) {
             if (verbose.isVerbose(online.getUniqueId())) {

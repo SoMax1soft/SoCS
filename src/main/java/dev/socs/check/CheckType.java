@@ -6,7 +6,8 @@ public enum CheckType {
     AUTO_STEAL("AutoSteal"),
     STEALER_PATTERN("StealerPattern"),
     ANTI_HOOKER("AntiHooker"),
-    INVALID_ROTATION("InvalidRotation");
+    INVALID_ROTATION("InvalidRotation"),
+    HR_PATTERN("HRPattern");
 
     private final String displayName;
 

@@ -22,8 +22,7 @@ public final class LineOfSightVerifier {
     public record Result(Visibility visibility, double distance) {
     }
 
-    private static final double[] EDGES = {0.2D, 0.8D};
-    private static final double[] HEIGHTS = {0.3D, 0.7D};
+    private static final double[] FRACTIONS = {0.05D, 0.5D, 0.95D};
 
     public Result verify(Player player, List<Location> blocks, double maxReach, boolean checkLineOfSight, double maxAimAngle) {
         Location eye = player.getEyeLocation();
@@ -93,11 +92,10 @@ public final class LineOfSightVerifier {
         double x = block.getBlockX();
         double y = block.getBlockY();
         double z = block.getBlockZ();
-        List<Vector> points = new ArrayList<>(9);
-        points.add(center(block));
-        for (double dx : EDGES) {
-            for (double dy : HEIGHTS) {
-                for (double dz : EDGES) {
+        List<Vector> points = new ArrayList<>(27);
+        for (double dx : FRACTIONS) {
+            for (double dy : FRACTIONS) {
+                for (double dz : FRACTIONS) {
                     points.add(new Vector(x + dx, y + dy, z + dz));
                 }
             }

@@ -9,7 +9,7 @@ public record StealerPatternSettings(CheckSettings base,
                                      SameTickBurst sameTickBurst,
                                      OpeningBurst openingBurst) {
 
-    public record ConstantInterval(boolean enabled, int minTakes, long maxJitterMillis) {
+    public record ConstantInterval(boolean enabled, int minTakes, long maxJitterMillis, long maxMeanIntervalMillis) {
     }
 
     public record SequentialSlots(boolean enabled, int minRun, long maxIntervalMillis) {

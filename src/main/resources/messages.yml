@@ -42,3 +42,8 @@ commands:
   vl-header: "%prefix%&7Violations for &f%player%&7:"
   # Placeholders: %check% %vl%
   vl-entry: "&8 - &c%check%&7: &f%vl%"
+  # Recording commands
+  record-start: "%prefix%&aRecording started for label: &f%label%"
+  record-stop: "%prefix%&aRecording stopped for label: &f%label%"
+  record-none: "%prefix%&cYou are not recording a session."
+  record-usage: "%prefix%&7Usage: &f/socs record <legit|cheat|stop>"

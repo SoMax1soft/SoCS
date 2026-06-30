@@ -5,6 +5,7 @@ import dev.socs.alert.VerboseService;
 import dev.socs.check.CheckType;
 import dev.socs.check.violation.ViolationTracker;
 import dev.socs.config.AutoStealSettings;
+import dev.socs.heuristic.RecordingService;
 import dev.socs.message.Messages;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
@@ -19,18 +20,20 @@ import java.util.Map;
 
 public final class CommandExecutor implements org.bukkit.command.CommandExecutor, TabCompleter {
 
-    private static final List<String> SUBCOMMANDS = List.of("reload", "verbose", "vl");
+    private static final List<String> SUBCOMMANDS = List.of("reload", "verbose", "vl", "record");
 
     private final Main plugin;
     private final ViolationTracker violations;
     private final VerboseService verbose;
     private final Messages messages;
+    private final RecordingService recordingService;
 
-    public CommandExecutor(Main plugin, ViolationTracker violations, VerboseService verbose, Messages messages) {
+    public CommandExecutor(Main plugin, ViolationTracker violations, VerboseService verbose, Messages messages, RecordingService recordingService) {
         this.plugin = plugin;
         this.violations = violations;
         this.verbose = verbose;
         this.messages = messages;
+        this.recordingService = recordingService;
     }
 
     @Override
@@ -43,9 +46,39 @@ public final class CommandExecutor implements org.bukkit.command.CommandExecutor
             case "reload" -> reload(sender);
             case "verbose" -> toggleVerbose(sender);
             case "vl" -> showViolations(sender, args);
+            case "record" -> toggleRecord(sender, args);
             default -> sender.sendMessage(messages.command("usage"));
         }
         return true;
+    }
+
+    private void toggleRecord(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage(messages.command("verbose-players-only"));
+            return;
+        }
+        if (args.length < 2) {
+            sender.sendMessage(messages.command("record-usage"));
+            return;
+        }
+        String type = args[1].toLowerCase(Locale.ROOT);
+        if (type.equals("stop")) {
+            RecordingService.Label removed = recordingService.stop(player.getUniqueId());
+            if (removed != null) {
+                sender.sendMessage(messages.command("record-stop", "label", removed.name()));
+            } else {
+                sender.sendMessage(messages.command("record-none"));
+            }
+            return;
+        }
+
+        try {
+            RecordingService.Label label = RecordingService.Label.valueOf(type.toUpperCase(Locale.ROOT));
+            recordingService.start(player.getUniqueId(), label);
+            sender.sendMessage(messages.command("record-start", "label", label.name()));
+        } catch (IllegalArgumentException e) {
+            sender.sendMessage(messages.command("record-usage"));
+        }
     }
 
     private void reload(CommandSender sender) {
@@ -92,12 +125,16 @@ public final class CommandExecutor implements org.bukkit.command.CommandExecutor
         if (args.length == 1) {
             return filter(SUBCOMMANDS, args[0]);
         }
-        if (args.length == 2 && args[0].equalsIgnoreCase("vl")) {
-            List<String> names = new ArrayList<>();
-            for (Player online : Bukkit.getOnlinePlayers()) {
-                names.add(online.getName());
+        if (args.length == 2) {
+            if (args[0].equalsIgnoreCase("vl")) {
+                List<String> names = new ArrayList<>();
+                for (Player online : Bukkit.getOnlinePlayers()) {
+                    names.add(online.getName());
+                }
+                return filter(names, args[1]);
+            } else if (args[0].equalsIgnoreCase("record")) {
+                return filter(List.of("legit", "cheat", "stop"), args[1]);
             }
-            return filter(names, args[1]);
         }
         return List.of();
     }

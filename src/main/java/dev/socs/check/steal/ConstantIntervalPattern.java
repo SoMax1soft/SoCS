@@ -33,9 +33,15 @@ public final class ConstantIntervalPattern implements StealPattern {
             return null;
         }
         double jitter = StealPattern.intervalJitter(history, settings.minTakes());
-        if (jitter <= settings.maxJitterMillis()) {
-            return String.format("%d takes, jitter %.1fms (<=%dms)", settings.minTakes(), jitter, settings.maxJitterMillis());
+        if (jitter > settings.maxJitterMillis()) {
+            return null;
         }
-        return null;
+        // Tick-locked human input (holding a key, fast clicking) is metronomic at
+        // ~50ms. Only a constant rhythm faster than one action per tick is a macro.
+        double mean = StealPattern.meanInterval(history, settings.minTakes());
+        if (mean > settings.maxMeanIntervalMillis()) {
+            return null;
+        }
+        return String.format("%d takes at ~%.0fms, jitter %.1fms", settings.minTakes(), mean, jitter);
     }
 }

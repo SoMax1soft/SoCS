@@ -5,6 +5,7 @@ import dev.socs.alert.VerboseService;
 import dev.socs.check.impl.AntiHookerCheck;
 import dev.socs.check.impl.AutoStealCheck;
 import dev.socs.check.impl.ChestStealerCheck;
+import dev.socs.check.impl.HRPatternCheck;
 import dev.socs.check.impl.InvalidRotationCheck;
 import dev.socs.check.impl.StealerPatternCheck;
 import dev.socs.check.line.LineOfSightVerifier;
@@ -15,6 +16,8 @@ import dev.socs.config.SoCSConfiguration;
 import dev.socs.container.ContainerInspector;
 import dev.socs.container.ContainerSessionStore;
 import dev.socs.exempt.ExemptionService;
+import dev.socs.heuristic.HeuristicClassifier;
+import dev.socs.heuristic.RecordingService;
 import dev.socs.listener.ContainerClickListener;
 import dev.socs.listener.ContainerOpenListener;
 import dev.socs.listener.ExemptionListener;
@@ -39,6 +42,8 @@ public final class Main extends JavaPlugin {
     private RotationTracker rotationTracker;
     private VerboseService verboseService;
     private Messages messages;
+    private RecordingService recordingService;
+    private HeuristicClassifier heuristicClassifier;
 
     private boolean packetEventsLoaded;
     private boolean packetEventsActive;
@@ -60,6 +65,16 @@ public final class Main extends JavaPlugin {
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        try {
+            if (!new java.io.File(getDataFolder(), "heuristics/legit.csv").exists()) {
+                saveResource("heuristics/legit.csv", false);
+            }
+            if (!new java.io.File(getDataFolder(), "heuristics/cheat.csv").exists()) {
+                saveResource("heuristics/cheat.csv", false);
+            }
+        } catch (Exception e) {
+            getLogger().warning("Could not save default heuristics data.");
+        }
         configuration = new SoCSConfiguration(getConfig());
         messages = new Messages(this);
 
@@ -68,6 +83,11 @@ public final class Main extends JavaPlugin {
         sessionStore = new ContainerSessionStore();
         rotationTracker = new RotationTracker();
         verboseService = new VerboseService();
+
+        recordingService = new RecordingService(this);
+        heuristicClassifier = new HeuristicClassifier(this);
+        // Load training data for heuristics
+        heuristicClassifier.loadAndTrain();
 
         PunishmentService punishmentService = new PunishmentService(this, verboseService, messages);
         ContainerInspector inspector = new ContainerInspector();
@@ -83,11 +103,13 @@ public final class Main extends JavaPlugin {
                 new AntiHookerCheck(configuration, violationTracker, punishmentService, exemptionService, verifier);
         InvalidRotationCheck invalidRotationCheck =
                 new InvalidRotationCheck(configuration, violationTracker, punishmentService, exemptionService);
+        HRPatternCheck hrPatternCheck =
+                new HRPatternCheck(configuration, violationTracker, punishmentService, exemptionService, heuristicClassifier);
 
         PluginManager pluginManager = getServer().getPluginManager();
         pluginManager.registerEvents(new ContainerOpenListener(inspector, sessionStore, antiHookerCheck, punishmentService), this);
         pluginManager.registerEvents(new ContainerClickListener(inspector, sessionStore, chestStealerCheck, autoStealCheck, stealerPatternCheck), this);
-        pluginManager.registerEvents(new SessionCleanupListener(sessionStore, violationTracker, exemptionService, rotationTracker, verboseService), this);
+        pluginManager.registerEvents(new SessionCleanupListener(sessionStore, violationTracker, exemptionService, rotationTracker, verboseService, recordingService, hrPatternCheck), this);
         pluginManager.registerEvents(new ExemptionListener(exemptionService), this);
 
         registerPacketChecks(invalidRotationCheck);
@@ -122,6 +144,9 @@ public final class Main extends JavaPlugin {
         if (verboseService != null) {
             verboseService.clearAll();
         }
+        if (recordingService != null) {
+            recordingService.clearAll();
+        }
         getLogger().info("SoCS disabled.");
     }
 
@@ -129,6 +154,9 @@ public final class Main extends JavaPlugin {
         reloadConfig();
         configuration.load(getConfig());
         messages.reload();
+        if (heuristicClassifier != null) {
+            heuristicClassifier.loadAndTrain();
+        }
     }
 
     public SoCSConfiguration configuration() {
@@ -155,7 +183,7 @@ public final class Main extends JavaPlugin {
             getLogger().severe("Command 'socs' is missing from plugin.yml - the wrong jar may be installed.");
             return;
         }
-        CommandExecutor executor = new CommandExecutor(this, violationTracker, verboseService, messages);
+        CommandExecutor executor = new CommandExecutor(this, violationTracker, verboseService, messages, recordingService);
         command.setExecutor(executor);
         command.setTabCompleter(executor);
     }

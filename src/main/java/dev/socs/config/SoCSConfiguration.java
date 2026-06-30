@@ -12,6 +12,7 @@ public final class SoCSConfiguration {
     private volatile StealerPatternSettings stealerPatterns;
     private volatile AntiHookerSettings antiHooker;
     private volatile CheckSettings invalidRotation;
+    private volatile HRPatternSettings hrPattern;
 
     public SoCSConfiguration(FileConfiguration config) {
         load(config);
@@ -26,7 +27,7 @@ public final class SoCSConfiguration {
 
         autoSteal = new AutoStealSettings(
                 readBase(config, "checks.auto-steal"),
-                config.getLong("checks.auto-steal.fast-interval-millis", 50L),
+                config.getLong("checks.auto-steal.fast-interval-millis", 25L),
                 config.getInt("checks.auto-steal.max-fast-streak", 4),
                 config.getLong("checks.auto-steal.window-millis", 1000L),
                 config.getInt("checks.auto-steal.max-items-in-window", 12),
@@ -42,6 +43,10 @@ public final class SoCSConfiguration {
                 config.getDouble("checks.anti-hooker.max-aim-angle", 50.0D));
 
         invalidRotation = readBase(config, "checks.invalid-rotation");
+
+        hrPattern = new HRPatternSettings(
+                readBase(config, "checks.hr-pattern"),
+                config.getDouble("checks.hr-pattern.max-distance-to-cheat", 2.0D));
     }
 
     private StealerPatternSettings readStealerPatterns(FileConfiguration config) {
@@ -53,15 +58,16 @@ public final class SoCSConfiguration {
                 new StealerPatternSettings.ConstantInterval(
                         config.getBoolean(root + ".constant-interval.enabled", true),
                         config.getInt(root + ".constant-interval.min-takes", 6),
-                        config.getLong(root + ".constant-interval.max-jitter-millis", 8L)),
+                        config.getLong(root + ".constant-interval.max-jitter-millis", 8L),
+                        config.getLong(root + ".constant-interval.max-mean-interval-millis", 25L)),
                 new StealerPatternSettings.SequentialSlots(
                         config.getBoolean(root + ".sequential-slots.enabled", true),
                         config.getInt(root + ".sequential-slots.min-run", 6),
-                        config.getLong(root + ".sequential-slots.max-interval-millis", 60L)),
+                        config.getLong(root + ".sequential-slots.max-interval-millis", 25L)),
                 new StealerPatternSettings.UniformAction(
                         config.getBoolean(root + ".uniform-action.enabled", true),
                         config.getInt(root + ".uniform-action.min-run", 8),
-                        config.getLong(root + ".uniform-action.max-interval-millis", 60L)),
+                        config.getLong(root + ".uniform-action.max-interval-millis", 25L)),
                 new StealerPatternSettings.SameTickBurst(
                         config.getBoolean(root + ".same-tick-burst.enabled", true),
                         config.getInt(root + ".same-tick-burst.max-per-tick", 5)),
@@ -102,5 +108,9 @@ public final class SoCSConfiguration {
 
     public CheckSettings invalidRotation() {
         return invalidRotation;
+    }
+
+    public HRPatternSettings hrPattern() {
+        return hrPattern;
     }
 }
