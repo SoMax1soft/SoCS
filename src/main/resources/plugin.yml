@@ -1,0 +1,23 @@
+name: SoCS
+version: '${version}'
+main: dev.socs.Main
+api-version: '1.21'
+description: "stop stealing my money!!"
+authors: [ SoMax1soft ]
+
+commands:
+  socs:
+    description: Manage the SoCS anticheat.
+    usage: /socs <reload|verbose|vl <player>>
+    permission: socs.admin
+
+permissions:
+  socs.bypass:
+    description: Exempts a player from all SoCS checks.
+    default: false
+  socs.alerts:
+    description: Receive in-game violation alerts.
+    default: op
+  socs.admin:
+    description: Manage SoCS (reload, inspect violations).
+    default: op

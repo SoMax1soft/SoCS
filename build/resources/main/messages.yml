@@ -1,0 +1,44 @@
+# ===================================================================================
+#                               SoChestStealer [SoCS]
+#                      Developed by MLS Developers | https://mlsac.net
+# ===================================================================================
+#
+# [RUS] ИНФОРМАЦИЯ И НАСТРОЙКА:
+#   • Все сообщения поддерживают цветовые коды '&' (например: &c, &7, &l).
+#   • Плэйсхолдер %prefix% автоматически заменяется на значение "prefix" (см. ниже).
+#   • Уникальные плэйсхолдеры для конкретных строк указаны в комментариях к ним.
+#   • Перезагрузить плагин в игре: /socs reload
+#
+# ===================================================================================
+#
+# [ENG] INFORMATION & CONFIGURATION:
+#   • All messages support & color codes (e.g. &c, &7, &l).
+#   • The %prefix% placeholder expands to the "prefix" value specified below.
+#   • Per-line specific placeholders are noted in their respective comments.
+#   • Reload the plugin in-game using: /socs reload
+#
+# ===================================================================================
+
+prefix: "&c[SoCS] &7"
+prefix-debug: "&8[SoCS:debug] &7"
+
+# Staff alert (sent to socs.alerts holders + verbose observers) and console log.
+# Placeholders: %player% %check% %vl% %details%
+alert: "%prefix%&f%player% &7failed &c%check% &7(vl &f%vl%&7) &8- &7%details%"
+
+# Kick-screen reason when a check punishes with a kick. Placeholders: %check%
+kick-reason: "%prefix%&7You were removed by the anticheat &8(&c%check%&8)"
+
+commands:
+  usage: "%prefix%&7Usage: &f/socs <reload | verbose | vl <player>>"
+  # Placeholders: %window% %max-window% %fast-interval% %max-streak%
+  reload: "%prefix%&aReloaded. &7auto-steal: window &f%window%ms&7/max &f%max-window%&7, streak &f<=%fast-interval%ms x%max-streak%"
+  verbose-enabled: "%prefix%&averbose alerts enabled."
+  verbose-disabled: "%prefix%&7verbose alerts disabled."
+  verbose-players-only: "%prefix%&cVerbose can only be toggled in-game."
+  player-not-found: "%prefix%&cPlayer not found: &f%player%"
+  vl-none: "%prefix%&a%player% &7has no active violations."
+  # Placeholders: %player%
+  vl-header: "%prefix%&7Violations for &f%player%&7:"
+  # Placeholders: %check% %vl%
+  vl-entry: "&8 - &c%check%&7: &f%vl%"

@@ -1,0 +1,135 @@
+# ===================================================================================
+#                                 SoChestStealer [SoCS]
+#                      Developed by MLS Developers | https://mlsac.net
+# ===================================================================================
+#
+# [RUS] МОДЕЛЬ НАКАЗАНИЙ:
+#   Каждое зафиксированное нарушение увеличивает уровень предупреждений (vl) игрока.
+#   Как только уровень 'vl' достигает значения 'vl-threshold', автоматически
+#   срабатывает назначенное наказание, а счетчик 'vl' для этой проверки сбрасывается.
+#   Установите 'vl-threshold: 1', если хотите, чтобы наказание выдавалось мгновенно.
+#
+#   Плэйсхолдеры для команд наказания:
+#   %player% - Никнейм нарушителя
+#   %check%  - Название сработавшей проверки (чита)
+#   %vl%     - Текущий уровень нарушений
+#
+#   * Все команды выполняются от имени КОНСОЛИ. Используйте синтаксис
+#     вашего установленного плагина на баны (например, LiteBans, AdvancedBan и т.д.).
+#
+# ===================================================================================
+# [ENG] PUNISHMENT MODEL:
+#   Every detection raises the player's violation level (vl) for that check.
+#   When vl reaches "vl-threshold", the configured punishment runs and the vl
+#   for that check is reset. Set vl-threshold to 1 for instant punishment.
+#
+#   Punish command placeholders: %player%, %check%, %vl%
+#   * Commands run from the CONSOLE, so use the syntax of your ban plugin.
+# ===================================================================================
+settings:
+  # Players are exempt from checks for this long (ms) after joining or teleporting.
+  # Prevents false flags when a battle royale plugin teleports players into the arena.
+  grace-period-millis: 100
+
+checks:
+  # Detects "instant steal" clients: taking an item from a container almost
+  # immediately after it opened (faster than a human could react).
+  chest-stealer:
+    enabled: true
+    alert: true
+    vl-threshold: 3
+    kick: false
+    min-open-to-take-millis: 100
+    punish-commands:
+      - "kick %player% SoCS failed [%check%]"
+
+
+  # Detects auto-loot from an open container. Two independent triggers.
+  # Tip: run "/socs verbose" and loot a chest to see live timings, then tune.
+  auto-steal:
+    enabled: true
+    alert: true
+    vl-threshold: 3
+    kick: false
+    # Trigger A - a streak of takes with impossibly short gaps between them.
+    # 50ms = one server tick; a human cannot sustain sub-tick clicking.
+    fast-interval-millis: 50
+    max-fast-streak: 4
+    # Trigger B - too many items pulled within a time window (items per window).
+    window-millis: 1000
+    max-items-in-window: 12
+    # Ignore bursts that are all the same item type (e.g. double-click "collect
+    # all of one block"). A real stealer grabs many different types.
+    ignore-same-type: true
+    # Count distinct slots per window, not raw clicks. Catches "throw the whole
+    # chest out" (a sweep across many slots) while ignoring same-slot spam.
+    ignore-repeated-slots: true
+    punish-commands:
+      - "kick %player% SoCS failed [%check%]"
+
+
+  # Behavioural stealer sub-checks (not just speed). Each pattern toggles on its
+  # own; they share the punishment below. Catches macros that mimic human speed.
+  stealer-patterns:
+    enabled: true
+    alert: true
+    vl-threshold: 4
+    kick: false
+    # Ignore activity that is all the same item type (gather-one-block gestures).
+    ignore-same-type: true
+    # Ignore activity confined to a single slot (rapid same-slot vanilla events).
+    ignore-repeated-slots: true
+    punish-commands:
+      - "kick %player% SoCS failed [%check%]"
+
+    # A: every next item taken at the same speed (robotic rhythm, low jitter).
+    constant-interval:
+      enabled: true
+      min-takes: 6
+      max-jitter-millis: 8
+    # B: items taken in exact slot order, each gap faster than a human can click.
+    sequential-slots:
+      enabled: true
+      min-run: 6
+      max-interval-millis: 60
+    # C: the same click action repeated rapidly (mass shift-transfer).
+    uniform-action:
+      enabled: true
+      min-run: 8
+      max-interval-millis: 60
+    # D: too many takes resolved inside a single server tick.
+    same-tick-burst:
+      enabled: true
+      max-per-tick: 5
+    # E: a large haul grabbed within a moment of opening (grab-and-go).
+    opening-burst:
+      enabled: true
+      within-millis: 400
+      min-items: 6
+
+  # Detects opening containers through walls, from the side, or out of reach.
+  anti-hooker:
+    enabled: true
+    alert: true
+    vl-threshold: 1
+    kick: false
+    max-reach: 6.0
+    # Require a clear line of sight to the part of the container the player aims
+    # at. Walls/slabs/stairs (solid) block it; signs/torches/plants are ignored.
+    check-line-of-sight: true
+    # How far from the crosshair a clear line may be and still count as "looking
+    # at it" (degrees). Lower = stricter (catches more side-opens, but a mis-timed
+    # quick turn may false-flag). Raise if you see false positives.
+    max-aim-angle: 50.0
+    punish-commands:
+      - "kick %player% SoCS failed [%check%]"
+
+  # Packet-level check: flags look angles a vanilla client cannot send
+  # (non-finite values, or pitch outside [-90, 90]). Alert-only by default.
+  invalid-rotation:
+    enabled: true
+    alert: true
+    vl-threshold: 1
+    kick: false
+    punish-commands:
+      - "kick %player% Cheatingё [%check%]"
